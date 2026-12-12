@@ -1,5 +1,5 @@
 <script setup>
-import { ArrowUpRight, Download, Mail, Github, FileText, MessageCircle, ShieldCheck } from 'lucide-vue-next'
+import { ArrowUpRight, Mail, Github, MessageCircle, ShieldCheck } from 'lucide-vue-next'
 
 // 请在拿到正式联系方式后填写；空值时页面会明确显示“待补充”，不会展示虚构地址。
 const contactEmail = '15530780656@163.com'
@@ -13,7 +13,6 @@ const githubUrl = 'https://github.com/Delta-Zhouai/'
       <p class="about-kicker">OPEN TO COMMUNICATION</p>
       <h1>保持联系<span class="gradient-text">.</span></h1>
       <p class="contact-lead">欢迎围绕运动数据分析、大数据处理、数据可视化与专业实践进行交流。</p>
-      <a class="btn btn-primary" href="/resume.pdf" download="任飞-个人简历.pdf"><Download :size="16"/> 下载个人简历</a>
     </section>
 
     <section class="section-wrap contact-content">
@@ -44,11 +43,6 @@ const githubUrl = 'https://github.com/Delta-Zhouai/'
       </article>
     </section>
 
-    <section class="section-wrap contact-resume-strip">
-      <div class="contact-card-icon"><FileText :size="22"/></div>
-      <div><span class="lab-panel-label">RESUME / PDF</span><h2>需要了解我的学习与项目经历？</h2><p>简历包含教育背景、专业技能、竞赛经历与项目实践。</p></div>
-      <a class="btn btn-primary" href="/resume.pdf" download="任飞-个人简历.pdf"><Download :size="15"/> 下载简历</a>
-    </section>
     <p class="section-wrap contact-privacy-note"><ShieldCheck :size="14"/> 邮箱与 GitHub 为本人提供的公开联系渠道；页面不会收集或上传访客信息。</p>
   </div>
 </template>
