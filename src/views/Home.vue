@@ -33,8 +33,8 @@ onMounted(() => {
   chart.setOption({
     animationDuration: 1200,
     grid: { left: 8, right: 12, top: 18, bottom: 8, containLabel: true },
-    tooltip: { trigger: 'axis', backgroundColor: '#111c2d', borderColor: '#26364e', textStyle: { color: '#e8f0fb' } },
-    xAxis: { type: 'category', boundaryGap: false, data: ['采集', '清洗', '处理', '分析', '展示'], axisLine: { lineStyle: { color: '#26364e' } }, axisLabel: { color: '#8ca0ba' } },
+    tooltip: { trigger: 'axis', backgroundColor: 'rgba(28, 28, 30, 0.94)', borderColor: 'rgba(255, 255, 255, 0.14)', textStyle: { color: '#f5f5f7', fontSize: 12 } },
+    xAxis: { type: 'category', boundaryGap: false, data: ['采集', '清洗', '处理', '分析', '展示'], axisLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.12)' } }, axisLabel: { color: '#86868b' } },
     yAxis: { type: 'value', show: false, max: 100 },
     series: [{
       name: '数据流程示意',
@@ -42,12 +42,12 @@ onMounted(() => {
       smooth: true,
       symbolSize: 7,
       data: [28, 48, 65, 78, 94],
-      lineStyle: { width: 3, color: '#55dfc1' },
-      itemStyle: { color: '#55dfc1', borderWidth: 2, borderColor: '#0b1422' },
+      lineStyle: { width: 3, color: '#2997ff' },
+      itemStyle: { color: '#64d2ff', borderWidth: 2, borderColor: '#000000' },
       areaStyle: {
         color: new LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: 'rgba(85,223,193,.24)' },
-          { offset: 1, color: 'rgba(85,223,193,0)' }
+          { offset: 0, color: 'rgba(41, 151, 255, 0.28)' },
+          { offset: 1, color: 'rgba(41, 151, 255, 0)' }
         ])
       }
     }]
@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
         </div>
         <div class="float-label float-top"><Activity :size="15" /> SPORTS DATA</div>
         <div class="float-label float-bottom"><span class="tiny-bars"><i></i><i></i><i></i><i></i><i></i></span> ANALYTICS MINDSET</div>
-        <div class="visual-index mono">31° 12' N&nbsp; / &nbsp;DATA LAB</div>
+        <div class="visual-index mono">SPORTS ANALYTICS / DATA LAB</div>
       </div>
       <button type="button" class="scroll-cue" @click="scrollToSection('highlights')"><span></span> SCROLL TO EXPLORE</button>
     </section>

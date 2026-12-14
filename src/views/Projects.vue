@@ -185,19 +185,21 @@ onBeforeUnmount(() => {
       <RouterLink to="/contact" class="btn btn-primary">联系交流 <ArrowUpRight :size="16" /></RouterLink>
     </section>
 
-    <div v-if="selectedProject" class="project-modal-backdrop" @click.self="closeProject">
-      <section class="project-modal" role="dialog" aria-modal="true" :aria-label="selectedProject.title">
-        <button type="button" class="modal-close" @click="closeProject" aria-label="关闭详情"><X :size="20" /></button>
-        <span class="section-index">{{ selectedProject.id }} / {{ selectedProject.categoryEn }}</span>
-        <div class="modal-title-row"><div><h2>{{ selectedProject.title }}</h2><p>{{ selectedProject.subtitle }}</p></div><span class="work-status" :class="selectedProject.statusType"><i></i>{{ selectedProject.status }}</span></div>
-        <div class="modal-section"><h3>项目概述</h3><p>{{ selectedProject.summary }}</p></div>
-        <div class="modal-section"><h3>问题与目标</h3><p>{{ selectedProject.problem }}</p></div>
-        <div class="modal-section"><h3>技术方案 / 实施流程</h3><ul><li v-for="step in selectedProject.solution" :key="step">{{ step }}</li></ul></div>
-        <div class="modal-section"><h3>技术栈</h3><div class="work-tags modal-tags"><span v-for="tag in selectedProject.stack" :key="tag">{{ tag }}</span></div></div>
-        <div class="modal-section"><h3>个人负责内容</h3><p>{{ selectedProject.contribution }}</p></div>
-        <div class="modal-section"><h3>成果与证明材料</h3><p>{{ selectedProject.outcome }}</p><div class="evidence-list"><span v-for="e in selectedProject.evidence" :key="e"><CheckCircle2 :size="13" /> {{ e }}</span></div></div>
-        <div class="modal-foot"><span>YEAR / {{ selectedProject.year }}</span><button type="button" @click="closeProject">关闭详情 <X :size="14" /></button></div>
-      </section>
-    </div>
+    <Transition name="modal">
+      <div v-if="selectedProject" class="project-modal-backdrop" @click.self="closeProject">
+        <section class="project-modal" role="dialog" aria-modal="true" :aria-label="selectedProject.title">
+          <button type="button" class="modal-close" @click="closeProject" aria-label="关闭详情"><X :size="20" /></button>
+          <span class="section-index">{{ selectedProject.id }} / {{ selectedProject.categoryEn }}</span>
+          <div class="modal-title-row"><div><h2>{{ selectedProject.title }}</h2><p>{{ selectedProject.subtitle }}</p></div><span class="work-status" :class="selectedProject.statusType"><i></i>{{ selectedProject.status }}</span></div>
+          <div class="modal-section"><h3>项目概述</h3><p>{{ selectedProject.summary }}</p></div>
+          <div class="modal-section"><h3>问题与目标</h3><p>{{ selectedProject.problem }}</p></div>
+          <div class="modal-section"><h3>技术方案 / 实施流程</h3><ul><li v-for="step in selectedProject.solution" :key="step">{{ step }}</li></ul></div>
+          <div class="modal-section"><h3>技术栈</h3><div class="work-tags modal-tags"><span v-for="tag in selectedProject.stack" :key="tag">{{ tag }}</span></div></div>
+          <div class="modal-section"><h3>个人负责内容</h3><p>{{ selectedProject.contribution }}</p></div>
+          <div class="modal-section"><h3>成果与证明材料</h3><p>{{ selectedProject.outcome }}</p><div class="evidence-list"><span v-for="e in selectedProject.evidence" :key="e"><CheckCircle2 :size="13" /> {{ e }}</span></div></div>
+          <div class="modal-foot"><span>YEAR / {{ selectedProject.year }}</span><button type="button" @click="closeProject">关闭详情 <X :size="14" /></button></div>
+        </section>
+      </div>
+    </Transition>
   </div>
 </template>

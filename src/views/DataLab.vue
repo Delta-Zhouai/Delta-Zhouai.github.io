@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { echarts, LinearGradient } from '../utils/echarts'
-import { Activity, ArrowUpRight, BarChart3, Database, FileSpreadsheet, FlaskConical, Info, RefreshCw, ScanLine, TrendingUp, FileText, Upload, X } from 'lucide-vue-next'
+import { Activity, ArrowUpRight, BarChart3, Check, Copy, Database, Eye, FileSpreadsheet, FileText, FlaskConical, Info, RefreshCw, ScanLine, Sparkles, TrendingUp, Upload, X } from 'lucide-vue-next'
 
 const baseUrl = import.meta.env.BASE_URL
 const templateUrl = `${baseUrl}运动数据导入模板.csv`
@@ -22,6 +22,49 @@ const runEvents = {
   '全马': { unit: '秒', values: [15900, 15780, 15660, 15540, 15420, 15300, 15180, 15060, 14940, 14820], description: '全程马拉松表现，重点观察耐力、配速稳定性及后程速度衰减。' }
 }
 
+// 内置一键预览示例数据集（均为教学演示用模拟数据）
+const sampleDatasets = [
+  {
+    id: '5km',
+    label: '5km 跑步训练周期',
+    badge: '6 条记录',
+    rows: [
+      { 日期: '2026-10-01', 项目: '5km', 成绩: '00:28:30', 平均心率: '152', 平均配速: '5:42', 步频: '168', 距离: '5' },
+      { 日期: '2026-10-05', 项目: '5km', 成绩: '00:28:10', 平均心率: '154', 平均配速: '5:38', 步频: '170', 距离: '5' },
+      { 日期: '2026-10-09', 项目: '5km', 成绩: '00:27:55', 平均心率: '156', 平均配速: '5:35', 步频: '171', 距离: '5' },
+      { 日期: '2026-10-13', 项目: '5km', 成绩: '00:27:40', 平均心率: '155', 平均配速: '5:32', 步频: '172', 距离: '5' },
+      { 日期: '2026-10-18', 项目: '5km', 成绩: '00:27:18', 平均心率: '153', 平均配速: '5:28', 步频: '174', 距离: '5' },
+      { 日期: '2026-10-23', 项目: '5km', 成绩: '00:26:52', 平均心率: '151', 平均配速: '5:22', 步频: '175', 距离: '5' }
+    ]
+  },
+  {
+    id: '100m',
+    label: '100m 短跑提速测试',
+    badge: '6 条记录',
+    rows: [
+      { 日期: '2026-09-02', 项目: '100m', 成绩: '14.5 秒', 平均心率: '166', 平均配速: '', 步频: '198', 距离: '0.1' },
+      { 日期: '2026-09-09', 项目: '100m', 成绩: '14.3 秒', 平均心率: '168', 平均配速: '', 步频: '201', 距离: '0.1' },
+      { 日期: '2026-09-16', 项目: '100m', 成绩: '14.1 秒', 平均心率: '167', 平均配速: '', 步频: '204', 距离: '0.1' },
+      { 日期: '2026-09-23', 项目: '100m', 成绩: '13.9 秒', 平均心率: '170', 平均配速: '', 步频: '206', 距离: '0.1' },
+      { 日期: '2026-09-30', 项目: '100m', 成绩: '13.8 秒', 平均心率: '169', 平均配速: '', 步频: '208', 距离: '0.1' },
+      { 日期: '2026-10-07', 项目: '100m', 成绩: '13.6 秒', 平均心率: '168', 平均配速: '', 步频: '210', 距离: '0.1' }
+    ]
+  },
+  {
+    id: 'half-marathon',
+    label: '半马备赛心率与配速',
+    badge: '6 条记录',
+    rows: [
+      { 日期: '2026-08-10', 项目: '半马', 成绩: '2:12:40', 平均心率: '161', 平均配速: '6:17', 步频: '172', 距离: '21.1' },
+      { 日期: '2026-08-24', 项目: '半马', 成绩: '2:10:15', 平均心率: '159', 平均配速: '6:10', 步频: '174', 距离: '21.1' },
+      { 日期: '2026-09-07', 项目: '半马', 成绩: '2:07:50', 平均心率: '158', 平均配速: '6:04', 步频: '175', 距离: '21.1' },
+      { 日期: '2026-09-21', 项目: '半马', 成绩: '2:05:30', 平均心率: '157', 平均配速: '5:57', 步频: '176', 距离: '21.1' },
+      { 日期: '2026-10-05', 项目: '半马', 成绩: '2:03:20', 平均心率: '156', 平均配速: '5:51', 步频: '177', 距离: '21.1' },
+      { 日期: '2026-10-19', 项目: '半马', 成绩: '2:00:55', 平均心率: '155', 平均配速: '5:44', 步频: '178', 距离: '21.1' }
+    ]
+  }
+]
+
 const dataSource = ref('demo') // 'demo' | 'imported'
 const activeRunEvent = ref('100m')
 const trendMode = ref('成绩用时')
@@ -33,15 +76,21 @@ const runData = computed(() => runEvents[activeRunEvent.value])
 const importInput = ref(null)
 const isDragging = ref(false)
 const importedFileName = ref('')
+const activeSampleId = ref('')
 const importError = ref('')
 const importedRecords = ref([])
 const importedHeaders = ref([])
 const importing = ref(false)
 const reportGeneratedAt = ref('')
+const showAllRows = ref(false)
+const reportModalOpen = ref(false)
+const copiedReport = ref(false)
+let copyTimer
 
 const importedTimeRecords = computed(() => importedRecords.value.filter((row) => row.timeValue !== null))
 const canUseImportedChart = computed(() => importedTimeRecords.value.length > 0)
 const isImportedMode = computed(() => dataSource.value === 'imported' && canUseImportedChart.value)
+const displayedRows = computed(() => (showAllRows.value ? importedRecords.value : importedRecords.value.slice(0, 8)))
 
 const activeSeriesLabels = computed(() => {
   if (isImportedMode.value) {
@@ -104,13 +153,13 @@ function buildRunTrend() {
     : values.map((value) => (values[0] ? Number((((values[0] - value) / values[0]) * 100).toFixed(2)) : 0))
 
   trendChart.setOption({
-    animationDuration: 450,
+    animationDuration: 500,
     grid: { left: 14, right: 20, top: 28, bottom: 12, containLabel: true },
     tooltip: {
       trigger: 'axis',
-      backgroundColor: '#111c2d',
-      borderColor: '#30445e',
-      textStyle: { color: '#e8f0fb' },
+      backgroundColor: 'rgba(28, 28, 30, 0.94)',
+      borderColor: 'rgba(255, 255, 255, 0.14)',
+      textStyle: { color: '#f5f5f7', fontSize: 12 },
       formatter: (params) => {
         const item = params[0]
         return `${item.axisValue}<br/>${trendMode.value === '成绩用时' ? formatRunTime(item.data) : `较首次提升 ${item.data.toFixed(2)}%`}`
@@ -120,15 +169,15 @@ function buildRunTrend() {
       type: 'category',
       boundaryGap: false,
       data: labels,
-      axisLine: { lineStyle: { color: '#2a3c53' } },
-      axisLabel: { color: '#8ea1b8', fontSize: 11 }
+      axisLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.12)' } },
+      axisLabel: { color: '#86868b', fontSize: 11 }
     },
     yAxis: {
       type: 'value',
       scale: true,
-      splitLine: { lineStyle: { color: 'rgba(116,140,170,.12)' } },
+      splitLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.06)' } },
       axisLabel: {
-        color: '#8ea1b8',
+        color: '#86868b',
         fontSize: 11,
         formatter: (value) => {
           if (trendMode.value !== '成绩用时') return `${value}%`
@@ -150,12 +199,12 @@ function buildRunTrend() {
       symbol: 'circle',
       symbolSize: 8,
       data: chartValues,
-      lineStyle: { width: 3, color: '#55dfc1' },
-      itemStyle: { color: '#55dfc1', borderColor: '#0c1726', borderWidth: 2 },
+      lineStyle: { width: 3, color: '#2997ff' },
+      itemStyle: { color: '#64d2ff', borderColor: '#000000', borderWidth: 2 },
       areaStyle: {
         color: new LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: 'rgba(85,223,193,.25)' },
-          { offset: 1, color: 'rgba(85,223,193,0)' }
+          { offset: 0, color: 'rgba(41, 151, 255, 0.28)' },
+          { offset: 1, color: 'rgba(41, 151, 255, 0)' }
         ])
       }
     }]
@@ -243,6 +292,32 @@ const importedInsight = computed(() => {
   return '按文件当前顺序，首末成绩差异较小，可继续积累记录观察长期变化。'
 })
 
+const reportPlainText = computed(() => {
+  if (!importedRecords.value.length) return ''
+  const stats = importedStats.value
+  return [
+    '运动数据分析报告',
+    `生成时间：${reportGeneratedAt.value}`,
+    `数据来源：${importedFileName.value}`,
+    `有效记录数：${stats.count}`,
+    `包含成绩记录：${stats.timeCount}`,
+    `平均成绩/用时：${stats.averageTime === null ? '未提供' : formatDuration(stats.averageTime)}`,
+    `最佳成绩/用时：${stats.bestTime === null ? '未提供' : formatDuration(stats.bestTime)}`,
+    `平均心率：${stats.averageHeartRate === null ? '未提供' : `${stats.averageHeartRate.toFixed(1)} bpm`}`,
+    `平均步频：${stats.averageCadence === null ? '未提供' : `${stats.averageCadence.toFixed(1)} 步/分钟`}`,
+    `平均配速：${stats.averagePace === null ? '未提供' : `${formatDuration(stats.averagePace)}/km`}`,
+    `累计距离：${stats.totalDistance === null ? '未提供' : stats.totalDistance.toFixed(2)}`,
+    `趋势观察：${importedInsight.value}`,
+    '',
+    '说明：报告由数据中的可识别字段自动汇总；缺失字段不参与计算。结果仅反映数据本身，不构成医疗或训练处方。',
+    '',
+    '记录明细：',
+    ...importedRecords.value.map(
+      (row) => `${row.id}. ${row.date} | ${row.event} | 成绩 ${row.time || '—'} | 心率 ${row.heartRate || '—'} | 配速 ${row.pace || '—'} | 步频 ${row.cadence || '—'}`
+    )
+  ].join('\n')
+})
+
 function normalizeImportedRows(rows) {
   if (!rows.length) throw new Error('文件中没有可读取的数据行。')
   const headers = Object.keys(rows[0] || {})
@@ -270,15 +345,24 @@ function normalizeImportedRows(rows) {
     }))
     .filter((row) => row.date || row.time || row.heartRate || row.pace || row.cadence || row.distance)
   reportGeneratedAt.value = new Date().toLocaleString('zh-CN', { hour12: false })
+  showAllRows.value = false
   if (importedRecords.value.some((row) => row.timeValue !== null)) {
     dataSource.value = 'imported'
   }
+}
+
+function loadSampleDataset(sample) {
+  importError.value = ''
+  activeSampleId.value = sample.id
+  normalizeImportedRows(sample.rows)
+  importedFileName.value = `${sample.label}（内置示例）`
 }
 
 async function processImportFile(file) {
   if (!file) return
   importing.value = true
   importError.value = ''
+  activeSampleId.value = ''
   try {
     const XLSX = await import('xlsx')
     const buffer = await file.arrayBuffer()
@@ -317,8 +401,10 @@ function clearImportedData() {
   importedRecords.value = []
   importedHeaders.value = []
   importedFileName.value = ''
+  activeSampleId.value = ''
   importError.value = ''
   reportGeneratedAt.value = ''
+  reportModalOpen.value = false
   dataSource.value = 'demo'
 }
 
@@ -332,31 +418,21 @@ function scrollToWorkbench() {
   document.getElementById('lab-workbench')?.scrollIntoView({ behavior: 'smooth' })
 }
 
+async function copyReportText() {
+  if (!reportPlainText.value) return
+  try {
+    await navigator.clipboard.writeText(reportPlainText.value)
+    copiedReport.value = true
+    clearTimeout(copyTimer)
+    copyTimer = setTimeout(() => { copiedReport.value = false }, 2200)
+  } catch {
+    downloadAnalysisReport()
+  }
+}
+
 function downloadAnalysisReport() {
-  if (!importedRecords.value.length) return
-  const stats = importedStats.value
-  const lines = [
-    '运动数据分析报告',
-    `生成时间：${reportGeneratedAt.value}`,
-    `数据文件：${importedFileName.value}`,
-    `有效记录数：${stats.count}`,
-    `包含成绩记录：${stats.timeCount}`,
-    `平均成绩/用时：${stats.averageTime === null ? '未提供' : formatDuration(stats.averageTime)}`,
-    `最佳成绩/用时：${stats.bestTime === null ? '未提供' : formatDuration(stats.bestTime)}`,
-    `平均心率：${stats.averageHeartRate === null ? '未提供' : `${stats.averageHeartRate.toFixed(1)} bpm`}`,
-    `平均步频：${stats.averageCadence === null ? '未提供' : `${stats.averageCadence.toFixed(1)} 步/分钟`}`,
-    `平均配速：${stats.averagePace === null ? '未提供' : `${formatDuration(stats.averagePace)}/km`}`,
-    `累计距离：${stats.totalDistance === null ? '未提供' : stats.totalDistance.toFixed(2)}`,
-    `趋势观察：${importedInsight.value}`,
-    '',
-    '说明：报告由上传文件中的可识别字段自动汇总；缺失字段不参与计算。结果仅反映文件数据，不构成医疗或训练处方。',
-    '',
-    '记录明细：',
-    ...importedRecords.value.map(
-      (row) => `${row.id}. ${row.date} | ${row.event} | 成绩 ${row.time || '—'} | 心率 ${row.heartRate || '—'} | 配速 ${row.pace || '—'} | 步频 ${row.cadence || '—'}`
-    )
-  ]
-  const blob = new Blob(['\ufeff', lines.join('\n')], { type: 'text/plain;charset=utf-8' })
+  if (!reportPlainText.value) return
+  const blob = new Blob(['\ufeff', reportPlainText.value], { type: 'text/plain;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
@@ -370,38 +446,38 @@ function buildCompare() {
   if (!compareChart) compareChart = echarts.init(compareEl.value)
   const profile = activeFitnessProfile.value
   compareChart.setOption({
-    animationDuration: 450,
+    animationDuration: 500,
     grid: { left: 8, right: 15, top: 18, bottom: 12, containLabel: true },
     tooltip: {
       trigger: 'axis',
-      backgroundColor: '#111c2d',
-      borderColor: '#30445e',
-      textStyle: { color: '#e8f0fb' },
+      backgroundColor: 'rgba(28, 28, 30, 0.94)',
+      borderColor: 'rgba(255, 255, 255, 0.14)',
+      textStyle: { color: '#f5f5f7', fontSize: 12 },
       formatter: (params) => `${params[0].axisValue}<br/>项目侧重：${params[0].data}/100`
     },
     xAxis: {
       type: 'category',
       data: profile.metrics.map((item) => item.name),
-      axisLine: { lineStyle: { color: '#2a3c53' } },
-      axisLabel: { color: '#8ea1b8', fontSize: 10, interval: 0, rotate: 0 }
+      axisLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.12)' } },
+      axisLabel: { color: '#86868b', fontSize: 10, interval: 0, rotate: 0 }
     },
     yAxis: {
       type: 'value',
       max: 100,
       splitNumber: 4,
-      splitLine: { lineStyle: { color: 'rgba(116,140,170,.12)' } },
-      axisLabel: { color: '#8ea1b8', fontSize: 10 }
+      splitLine: { lineStyle: { color: 'rgba(255, 255, 255, 0.06)' } },
+      axisLabel: { color: '#86868b', fontSize: 10 }
     },
     series: [{
       name: '项目侧重',
       type: 'bar',
-      barWidth: 20,
+      barWidth: 22,
       data: profile.metrics.map((item) => item.value),
       itemStyle: {
-        borderRadius: [4, 4, 0, 0],
+        borderRadius: [6, 6, 0, 0],
         color: new LinearGradient(0, 0, 0, 1, [
-          { offset: 0, color: '#55dfc1' },
-          { offset: 1, color: 'rgba(85,223,193,.25)' }
+          { offset: 0, color: '#64d2ff' },
+          { offset: 1, color: 'rgba(41, 151, 255, 0.25)' }
         ])
       }
     }]
@@ -418,6 +494,14 @@ function refreshCharts() {
   buildCompare()
 }
 
+function handleKeydown(event) {
+  if (event.key === 'Escape' && reportModalOpen.value) reportModalOpen.value = false
+}
+
+watch(reportModalOpen, (open) => {
+  document.body.style.overflow = open ? 'hidden' : ''
+})
+
 watch([activeRunEvent, trendMode, sampleCount, dataSource, importedRecords], () => nextTick(() => {
   buildRunTrend()
   buildCompare()
@@ -429,10 +513,13 @@ onMounted(() => {
     buildCompare()
   })
   window.addEventListener('resize', resizeCharts)
+  window.addEventListener('keydown', handleKeydown)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', resizeCharts)
+  window.removeEventListener('keydown', handleKeydown)
+  document.body.style.overflow = ''
   trendChart?.dispose()
   compareChart?.dispose()
 })
@@ -446,7 +533,10 @@ onBeforeUnmount(() => {
         <p class="lab-kicker">OBSERVE · PROCESS · DISCOVER</p>
         <h1>数据实验室<span class="gradient-text">.</span></h1>
         <p class="lab-intro">把数据处理过程变成可观察、可交互的实验。<br>围绕运动数据分析与大数据处理，记录方法、指标与分析思路。</p>
-        <button type="button" class="btn btn-primary" @click="scrollToWorkbench">进入实验台 <Activity :size="16" /></button>
+        <div class="about-actions">
+          <button type="button" class="btn btn-primary" @click="scrollToWorkbench">进入实验台 <Activity :size="16" /></button>
+          <button type="button" class="btn btn-ghost" @click="loadSampleDataset(sampleDatasets[0]); scrollToWorkbench()">一键预览示例数据 <Sparkles :size="15" /></button>
+        </div>
       </div>
       <div class="lab-hero-visual">
         <div class="lab-radar"><span></span><i></i><b></b></div>
@@ -460,14 +550,14 @@ onBeforeUnmount(() => {
         <div>
           <span class="section-index">01 / INTERACTIVE WORKBENCH</span>
           <h2>运动数据<span class="gradient-text">趋势观察</span></h2>
-          <p>支持切换预设跑步项目或直接导入个人 Excel / CSV 数据，在图表中实时查看趋势变化。</p>
+          <p>支持切换预设跑步项目、一键预览内置样本或导入个人 Excel / CSV 数据，在图表中实时查看趋势变化。</p>
         </div>
         <div class="lab-head-right">
           <div v-if="canUseImportedChart" class="lab-mode-switch" role="group" aria-label="切换图表数据源">
             <button type="button" :class="{ active: dataSource === 'demo' }" @click="dataSource = 'demo'">示例数据</button>
-            <button type="button" :class="{ active: dataSource === 'imported' }" @click="dataSource = 'imported'">我的导入数据</button>
+            <button type="button" :class="{ active: dataSource === 'imported' }" @click="dataSource = 'imported'">导入/预览数据</button>
           </div>
-          <span class="lab-live-label"><i></i> {{ isImportedMode ? 'IMPORTED DATA' : 'DEMO DATA' }}</span>
+          <span class="lab-live-label"><i></i> {{ isImportedMode ? 'LIVE PREVIEW' : 'DEMO DATA' }}</span>
         </div>
       </div>
 
@@ -475,8 +565,8 @@ onBeforeUnmount(() => {
         <article class="lab-panel lab-trend-panel">
           <div class="lab-panel-head">
             <div>
-              <span class="lab-panel-label">{{ isImportedMode ? 'USER UPLOAD / TIME SERIES' : 'RUNNING PERFORMANCE / TIME SERIES' }}</span>
-              <h3>{{ isImportedMode ? `导入数据成绩趋势（${importedFileName}）` : `${activeRunEvent} 成绩趋势` }}</h3>
+              <span class="lab-panel-label">{{ isImportedMode ? 'PREVIEW DATASET / TIME SERIES' : 'RUNNING PERFORMANCE / TIME SERIES' }}</span>
+              <h3>{{ isImportedMode ? `${importedFileName}` : `${activeRunEvent} 成绩趋势` }}</h3>
             </div>
             <button type="button" class="lab-refresh-btn" @click="refreshCharts" aria-label="刷新图表"><RefreshCw :size="15" /></button>
           </div>
@@ -504,7 +594,7 @@ onBeforeUnmount(() => {
           <div class="run-insight"><TrendingUp :size="15" /><span>{{ runInsight }}</span></div>
           <div class="lab-chart-foot">
             <span>记录次数：{{ visibleRunValues.length }} 次</span>
-            <span>{{ isImportedMode ? '来源：本地导入文件' : `项目：${activeRunEvent}` }}</span>
+            <span>{{ isImportedMode ? '来源：实时预览数据' : `项目：${activeRunEvent}` }}</span>
           </div>
         </article>
 
@@ -517,12 +607,29 @@ onBeforeUnmount(() => {
           <p class="fitness-chart-note">图表为项目需求侧重的示意权重（0–100），不是运动员实测分数；切换左侧项目后同步更新。</p>
         </article>
       </div>
-      <p class="lab-disclaimer"><Info :size="15" /> 数据说明：示例模式中的跑步成绩为模拟演示数据；导入个人数据后，所有解析与图表渲染均在浏览器本地完成。</p>
+      <p class="lab-disclaimer"><Info :size="15" /> 数据说明：示例模式与内置样本均为模拟演示数据；导入个人文件时，所有解析与图表渲染均在浏览器本地完成。</p>
 
       <section class="import-analysis-panel" aria-labelledby="import-analysis-title">
         <div class="import-panel-heading">
-          <div><span class="lab-panel-label">DATA IMPORT / ANALYSIS REPORT</span><h3 id="import-analysis-title">运动数据导入与分析报告</h3><p>拖入或选择自己的运动记录，自动识别常见字段并联动趋势图表，同时生成可下载报告。</p></div>
+          <div><span class="lab-panel-label">DATA IMPORT / INSTANT PREVIEW</span><h3 id="import-analysis-title">运动数据导入与在线预览报告</h3><p>点选下方内置示例立即体验完整分析流程，或拖入自己的 Excel / CSV 文件本地解析。</p></div>
           <span class="lab-demo-tag">LOCAL PROCESSING</span>
+        </div>
+
+        <div class="sample-preview-bar">
+          <span class="sample-preview-label"><Sparkles :size="14" /> 点开即预览：</span>
+          <div class="sample-preview-chips">
+            <button
+              v-for="sample in sampleDatasets"
+              :key="sample.id"
+              type="button"
+              class="sample-chip"
+              :class="{ active: activeSampleId === sample.id }"
+              @click="loadSampleDataset(sample)"
+            >
+              {{ sample.label }}
+              <small>{{ sample.badge }}</small>
+            </button>
+          </div>
         </div>
 
         <div
@@ -539,7 +646,7 @@ onBeforeUnmount(() => {
           <span>支持 .xlsx、.xls、.csv；数据仅在当前浏览器页面处理，不会上传服务器。</span>
           <a class="import-template-link" :href="templateUrl" download="运动数据导入模板.csv">下载 CSV 导入模板</a>
           <button type="button" class="btn btn-primary import-select-btn" :disabled="importing" @click="importInput?.click()"><Upload :size="15" /> 选择文件</button>
-          <small v-if="importedFileName" class="import-file-name">已导入：{{ importedFileName }}</small>
+          <small v-if="importedFileName" class="import-file-name">当前数据源：{{ importedFileName }}</small>
         </div>
 
         <p v-if="importError" class="import-error"><Info :size="14" /> {{ importError }}</p>
@@ -548,8 +655,9 @@ onBeforeUnmount(() => {
           <div class="import-results-head">
             <div><span class="lab-panel-label">AUTOMATED SUMMARY</span><h4>数据分析摘要</h4></div>
             <div class="import-result-actions">
+              <button type="button" class="lab-action-btn primary" @click="reportModalOpen = true"><Eye :size="15" /> 在线预览报告</button>
               <button v-if="canUseImportedChart" type="button" class="lab-action-btn" @click="viewImportedInChart"><TrendingUp :size="15" /> 在趋势图查看</button>
-              <button type="button" class="lab-action-btn" @click="downloadAnalysisReport"><FileText :size="15" /> 下载分析报告</button>
+              <button type="button" class="lab-action-btn" @click="downloadAnalysisReport"><FileText :size="15" /> 下载 TXT</button>
               <button type="button" class="lab-action-btn" @click="clearImportedData" aria-label="清除导入数据"><X :size="15" /> 清除</button>
             </div>
           </div>
@@ -569,13 +677,18 @@ onBeforeUnmount(() => {
             <table class="import-table">
               <thead><tr><th>#</th><th>日期/记录</th><th>项目</th><th>成绩/用时</th><th>心率</th><th>配速</th><th>步频</th></tr></thead>
               <tbody>
-                <tr v-for="row in importedRecords.slice(0, 8)" :key="row.id">
+                <tr v-for="row in displayedRows" :key="row.id">
                   <td>{{ row.id }}</td><td>{{ row.date || '—' }}</td><td>{{ row.event || '—' }}</td><td>{{ row.time || '—' }}</td><td>{{ row.heartRate || '—' }}</td><td>{{ row.pace || '—' }}</td><td>{{ row.cadence || '—' }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <small class="import-report-foot">报告生成时间：{{ reportGeneratedAt }} · 预览前 8 条记录，下载报告包含全部有效记录。</small>
+          <div class="import-table-footer">
+            <small class="import-report-foot">报告生成时间：{{ reportGeneratedAt }} · 当前显示 {{ displayedRows.length }} / {{ importedRecords.length }} 条记录。</small>
+            <button v-if="importedRecords.length > 8" type="button" class="text-link table-toggle-btn" @click="showAllRows = !showAllRows">
+              {{ showAllRows ? '收起记录' : `展开全部 ${importedRecords.length} 条记录` }}
+            </button>
+          </div>
         </div>
 
         <div v-else class="import-field-guide">
@@ -607,5 +720,64 @@ onBeforeUnmount(() => {
       <div><span class="section-index">KEEP EXPLORING</span><h2>让每一次分析，<span class="gradient-text">都有迹可循。</span></h2><p>持续积累真实运动实验数据、Python 分析代码与大数据处理实践。</p></div>
       <RouterLink to="/projects" class="btn btn-primary">查看项目作品 <ArrowUpRight :size="16" /></RouterLink>
     </section>
+
+    <Transition name="modal">
+      <div v-if="reportModalOpen" class="project-modal-backdrop" @click.self="reportModalOpen = false">
+        <section class="project-modal report-modal" role="dialog" aria-modal="true" aria-label="运动数据分析报告预览">
+          <button type="button" class="modal-close" @click="reportModalOpen = false" aria-label="关闭报告预览"><X :size="20" /></button>
+          <span class="section-index">INSTANT REPORT PREVIEW</span>
+          <div class="modal-title-row">
+            <div>
+              <h2>运动数据分析报告</h2>
+              <p>{{ importedFileName }} · 生成于 {{ reportGeneratedAt }}</p>
+            </div>
+            <div class="report-modal-actions">
+              <button type="button" class="lab-action-btn" @click="copyReportText">
+                <Check v-if="copiedReport" :size="14" />
+                <Copy v-else :size="14" />
+                {{ copiedReport ? '已复制全文' : '复制全文' }}
+              </button>
+              <button type="button" class="lab-action-btn primary" @click="downloadAnalysisReport"><FileText :size="14" /> 导出 TXT</button>
+            </div>
+          </div>
+
+          <div class="modal-section">
+            <h3>趋势洞察</h3>
+            <p>{{ importedInsight }}</p>
+          </div>
+
+          <div class="modal-section">
+            <h3>核心统计摘要</h3>
+            <div class="import-stat-grid modal-stat-grid">
+              <div><small>有效记录</small><strong>{{ importedStats.count }} 条</strong></div>
+              <div><small>平均成绩</small><strong>{{ importedStats.averageTime === null ? '—' : formatDuration(importedStats.averageTime) }}</strong></div>
+              <div><small>最佳成绩</small><strong>{{ importedStats.bestTime === null ? '—' : formatDuration(importedStats.bestTime) }}</strong></div>
+              <div><small>平均心率</small><strong>{{ importedStats.averageHeartRate === null ? '—' : `${importedStats.averageHeartRate.toFixed(1)} bpm` }}</strong></div>
+              <div><small>平均配速</small><strong>{{ importedStats.averagePace === null ? '—' : `${formatDuration(importedStats.averagePace)}/km` }}</strong></div>
+              <div><small>平均步频</small><strong>{{ importedStats.averageCadence === null ? '—' : `${importedStats.averageCadence.toFixed(0)} spm` }}</strong></div>
+            </div>
+          </div>
+
+          <div class="modal-section">
+            <h3>完整记录明细（共 {{ importedRecords.length }} 条）</h3>
+            <div class="import-table-wrap">
+              <table class="import-table">
+                <thead><tr><th>#</th><th>日期/记录</th><th>项目</th><th>成绩/用时</th><th>心率</th><th>配速</th><th>步频</th></tr></thead>
+                <tbody>
+                  <tr v-for="row in importedRecords" :key="row.id">
+                    <td>{{ row.id }}</td><td>{{ row.date || '—' }}</td><td>{{ row.event || '—' }}</td><td>{{ row.time || '—' }}</td><td>{{ row.heartRate || '—' }}</td><td>{{ row.pace || '—' }}</td><td>{{ row.cadence || '—' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="modal-foot">
+            <span>LOCAL BROWSER ANALYSIS</span>
+            <button type="button" @click="reportModalOpen = false">关闭预览 <X :size="14" /></button>
+          </div>
+        </section>
+      </div>
+    </Transition>
   </div>
 </template>

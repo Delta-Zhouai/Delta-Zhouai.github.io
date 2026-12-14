@@ -43,34 +43,42 @@ onBeforeUnmount(() => {
 <template>
   <div class="app-shell">
     <header ref="headerRef" class="topbar">
-      <RouterLink to="/" class="brand" @click="menuOpen = false">
-        <span class="brand-mark">RF</span>
-        <span>REN FEI<span class="brand-dot">.</span><small>PERSONAL PORTFOLIO</small></span>
-      </RouterLink>
-      <button
-        class="mobile-menu"
-        :aria-expanded="menuOpen"
-        :aria-label="menuOpen ? '关闭菜单' : '打开菜单'"
-        @click="menuOpen = !menuOpen"
-      >
-        <X v-if="menuOpen" :size="20" />
-        <Menu v-else :size="20" />
-      </button>
-      <nav :class="{ open: menuOpen }">
-        <RouterLink
-          v-for="item in nav"
-          :key="item.to"
-          :to="item.to"
-          :class="{ active: route.path === item.to }"
-          @click="menuOpen = false"
-        >
-          {{ item.label }}<span>{{ item.en }}</span>
+      <div class="topbar-inner">
+        <RouterLink to="/" class="brand" @click="menuOpen = false">
+          <span class="brand-mark">RF</span>
+          <span>REN FEI<span class="brand-dot">.</span><small>PERSONAL PORTFOLIO</small></span>
         </RouterLink>
-      </nav>
-      <RouterLink class="top-contact" to="/contact">联系我 <ArrowUpRight :size="14" /></RouterLink>
+        <button
+          class="mobile-menu"
+          :aria-expanded="menuOpen"
+          :aria-label="menuOpen ? '关闭菜单' : '打开菜单'"
+          @click="menuOpen = !menuOpen"
+        >
+          <X v-if="menuOpen" :size="20" />
+          <Menu v-else :size="20" />
+        </button>
+        <nav :class="{ open: menuOpen }">
+          <RouterLink
+            v-for="item in nav"
+            :key="item.to"
+            :to="item.to"
+            :class="{ active: route.path === item.to }"
+            @click="menuOpen = false"
+          >
+            {{ item.label }}<span>{{ item.en }}</span>
+          </RouterLink>
+        </nav>
+        <RouterLink class="top-contact" to="/contact">联系我 <ArrowUpRight :size="14" /></RouterLink>
+      </div>
     </header>
 
-    <main><RouterView /></main>
+    <main>
+      <RouterView v-slot="{ Component }">
+        <Transition name="page" mode="out-in">
+          <component :is="Component" />
+        </Transition>
+      </RouterView>
+    </main>
 
     <footer class="footer">
       <div class="footer-brand">RF<span>.</span></div>
