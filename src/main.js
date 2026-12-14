@@ -1,22 +1,28 @@
 import { createApp } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import App from './App.vue'
-import Home from './views/Home.vue'
-import Projects from './views/Projects.vue'
-import DataLab from './views/DataLab.vue'
-import About from './views/About.vue'
-import Placeholder from './views/Placeholder.vue'
-import Contact from './views/Contact.vue'
 import './style.css'
 
 const routes = [
-  { path: '/', name: '首页', component: Home },
-  { path: '/about', name: '关于我', component: About },
-  { path: '/skills', name: '技术栈', component: Placeholder, props: { page: '技术栈', en: 'SKILLS', desc: '编程语言、数据分析、大数据与可视化技术。' } },
-  { path: '/projects', name: '项目作品', component: Projects },
-  { path: '/lab', name: '数据实验室', component: DataLab },
-  { path: '/awards', name: '竞赛荣誉', component: Placeholder, props: { page: '竞赛与荣誉', en: 'ACHIEVEMENTS', desc: '竞赛经历、学业表现与校园实践。' } },
-  { path: '/contact', name: '联系我', component: Contact }
+  { path: '/', name: '首页', component: () => import('./views/Home.vue'), meta: { title: '任飞 · Personal Tech Portfolio' } },
+  { path: '/about', name: '关于我', component: () => import('./views/About.vue'), meta: { title: '关于我 · 任飞' } },
+  { path: '/projects', name: '项目作品', component: () => import('./views/Projects.vue'), meta: { title: '项目作品 · 任飞' } },
+  { path: '/lab', name: '数据实验室', component: () => import('./views/DataLab.vue'), meta: { title: '数据实验室 · 任飞' } },
+  { path: '/contact', name: '联系我', component: () => import('./views/Contact.vue'), meta: { title: '联系我 · 任飞' } },
+  // 兼容旧导航链接，统一重定向至关于页
+  { path: '/skills', redirect: '/about' },
+  { path: '/awards', redirect: '/about' },
+  { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
-const router = createRouter({ history: createWebHashHistory(), routes, scrollBehavior: () => ({ top: 0 }) })
+
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes,
+  scrollBehavior: () => ({ top: 0 })
+})
+
+router.afterEach((to) => {
+  document.title = to.meta?.title || '任飞 · Personal Tech Portfolio'
+})
+
 createApp(App).use(router).mount('#app')
